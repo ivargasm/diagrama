@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERD — cbeneq_reestructurada</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #0f1318;
+    --border: #1e2530;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --accent4: #10b981;
+    --accent5: #f43f5e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --line: rgba(0,229,255,0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+    background: rgba(10,12,16,0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 15px;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent);
+  }
+  .logo span { color: var(--muted); }
+  .badge {
+    font-size: 10px; padding: 3px 10px;
+    border: 1px solid var(--border);
+    color: var(--muted); border-radius: 20px;
+  }
+  .controls {
+    display: flex; gap: 8px;
+  }
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    border-radius: 4px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.06); }
+
+  /* ── CANVAS ── */
+  #canvas {
+    position: absolute; top: 49px; left: 0; right: 0; bottom: 0;
+    cursor: grab;
+  }
+  #canvas:active { cursor: grabbing; }
+
+  svg#svg {
+    width: 100%; height: 100%;
+    overflow: visible;
+  }
+
+  /* ── TABLES ── */
+  .table-group { cursor: pointer; }
+  .table-group:hover .table-header rect { filter: brightness(1.3); }
+
+  .table-rect {
+    rx: 6; ry: 6;
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .table-rect.highlight { stroke: var(--accent); stroke-width: 1.5; }
+
+  .table-header rect {
+    fill: #141a24;
+    rx: 6; ry: 6;
+  }
+
+  .table-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    fill: var(--text);
+    letter-spacing: 0.5px;
+  }
+  .table-schema {
+    font-size: 8px; fill: var(--muted);
+  }
+
+  .col-name { font-size: 9px; fill: #94a3b8; }
+  .col-type { font-size: 8px; fill: #475569; }
+  .col-pk   { font-size: 8px; fill: var(--accent3); }
+  .col-fk   { font-size: 8px; fill: var(--accent2); fill-opacity: 0.9; }
+  .col-uk   { font-size: 8px; fill: var(--accent4); }
+
+  .divider { stroke: var(--border); stroke-width: 0.5; }
+
+  /* ── RELATIONS ── */
+  .rel-line {
+    fill: none;
+    stroke: rgba(0,229,255,0.18);
+    stroke-width: 1;
+  }
+  .rel-line.highlighted {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-dasharray: none;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    position: fixed; bottom: 20px; left: 20px; z-index: 50;
+    background: rgba(10,12,16,0.9);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px;
+    backdrop-filter: blur(12px);
+  }
+  .legend-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 9px; color: var(--muted); margin-bottom: 4px;
+  }
+  .legend-dot {
+    width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0;
+  }
+
+  /* ── TOOLTIP ── */
+  .tooltip {
+    position: fixed; z-index: 200;
+    background: rgba(10,12,16,0.95);
+    border: 1px solid var(--accent);
+    border-radius: 6px; padding: 10px 14px;
+    font-size: 10px; pointer-events: none;
+    display: none; max-width: 220px;
+    box-shadow: 0 0 20px rgba(0,229,255,0.15);
+  }
+  .tooltip-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 11px;
+    color: var(--accent); margin-bottom: 6px;
+  }
+  .tooltip-row { color: var(--muted); margin-bottom: 2px; line-height: 1.4; }
+
+  /* ── MINIMAP ── */
+  #minimap {
+    position: fixed; bottom: 20px; right: 20px; z-index: 50;
+    width: 160px; height: 100px;
+    background: rgba(10,12,16,0.9);
+    border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    cursor: pointer;
+  }
+  #minimap-svg { width: 100%; height: 100%; }
+  #minimap-viewport {
+    fill: rgba(0,229,255,0.08);
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+
+  /* ── SEARCH ── */
+  .search-wrap {
+    position: fixed; top: 56px; right: 20px; z-index: 50;
+  }
+  .search-input {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; padding: 7px 12px;
+    background: rgba(10,12,16,0.9);
+    border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text);
+    outline: none; width: 180px;
+    backdrop-filter: blur(12px);
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* category colors */
+  .cat-geo      { --cat: #0ea5e9; }
+  .cat-campus   { --cat: #6366f1; }
+  .cat-academic { --cat: #10b981; }
+  .cat-persona  { --cat: #f59e0b; }
+  .cat-academic2{ --cat: #8b5cf6; }
+  .cat-finance  { --cat: #f43f5e; }
+  .cat-service  { --cat: #ec4899; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">cbeneq <span>/ reestructurada</span></div>
+  <div class="controls">
+    <button class="btn" id="btn-fit">⊡ Ajustar</button>
+    <button class="btn" id="btn-zin">＋</button>
+    <button class="btn" id="btn-zout">－</button>
+    <button class="btn" id="btn-reset">↺ Reset</button>
+  </div>
+  <div class="badge">ERD · 35 tablas</div>
+</header>
+
+<div class="search-wrap">
+  <input class="search-input" id="search" type="text" placeholder="Buscar tabla…">
+</div>
+
+<div id="canvas">
+  <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="rgba(0,229,255,0.4)"/>
+      </marker>
+      <marker id="arrow-hl" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L6,3 z" fill="#00e5ff"/>
+      </marker>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <g id="lines-layer"></g>
+    <g id="tables-layer"></g>
+  </svg>
+</div>
+
+<div class="legend">
+  <div class="legend-title">Leyenda</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> PK — Llave primaria</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div> FK — Llave foránea</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> UK — Llave única</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9"></div> Geográfico</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div> Campus / Infra</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> Académico</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Persona / Roles</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f43f5e"></div> Pagos</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ec4899"></div> Servicios ext.</div>
+</div>
+
+<div id="minimap">
+  <svg id="minimap-svg">
+    <rect id="minimap-viewport" x="0" y="0" width="40" height="25"/>
+  </svg>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-title" id="tt-title"></div>
+  <div id="tt-body"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  DATA — tables with columns and their positions
+// ══════════════════════════════════════════════════════════
+const TABLES = [
+  // ── GEOGRÁFICO ──────────────────────────────────────────
+  { id:'pais', label:'pais', cat:'geo', x:60, y:80,
+    cols:[{n:'id_pais',t:'VARCHAR(5)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''}] },
+  { id:'estado', label:'estado', cat:'geo', x:60, y:200,
+    cols:[{n:'id_estado',t:'VARCHAR(5)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''},{n:'id_pais',t:'VARCHAR(5)',k:'FK'}] },
+  { id:'municipio', label:'municipio', cat:'geo', x:60, y:360,
+    cols:[{n:'id_municipio',t:'VARCHAR(5)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''},{n:'id_estado',t:'VARCHAR(5)',k:'FK'}] },
+
+  // ── CAMPUS / INFRAESTRUCTURA ─────────────────────────────
+  { id:'campus', label:'campus', cat:'campus', x:280, y:100,
+    cols:[{n:'id_campus',t:'VARCHAR(10)',k:'PK'},{n:'nombre',t:'VARCHAR(100)',k:''},{n:'correo',t:'VARCHAR(100)',k:'UK'},{n:'id_municipio',t:'VARCHAR(5)',k:'FK'}] },
+  { id:'edificio', label:'edificio', cat:'campus', x:280, y:290,
+    cols:[{n:'id_edificio',t:'INT',k:'PK'},{n:'descripcion',t:'VARCHAR(50)',k:''},{n:'id_campus',t:'VARCHAR(10)',k:'FK'}] },
+  { id:'aula', label:'aula', cat:'campus', x:280, y:420,
+    cols:[{n:'id_aula',t:'INT',k:'PK'},{n:'descripcion',t:'VARCHAR(50)',k:''},{n:'id_edificio',t:'INT',k:'FK'}] },
+
+  // ── ACADÉMICO CATÁLOGOS ──────────────────────────────────
+  { id:'area', label:'area', cat:'academic', x:560, y:60,
+    cols:[{n:'id_area',t:'VARCHAR(20)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''}] },
+  { id:'trayecto_formativo', label:'trayecto_formativo', cat:'academic', x:560, y:175,
+    cols:[{n:'id_trayecto',t:'VARCHAR(10)',k:'PK'},{n:'descripcion',t:'VARCHAR(100)',k:''}] },
+  { id:'plan_estudios', label:'plan_estudios', cat:'academic', x:560, y:280,
+    cols:[{n:'id_plan',t:'VARCHAR(10)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''}] },
+  { id:'nivel_estudio', label:'nivel_estudio', cat:'academic', x:560, y:375,
+    cols:[{n:'id_nivel',t:'VARCHAR(4)',k:'PK'},{n:'descripcion',t:'TEXT',k:''}] },
+  { id:'semestre', label:'semestre', cat:'academic', x:560, y:460,
+    cols:[{n:'id_semestre',t:'INT',k:'PK'},{n:'descripcion',t:'VARCHAR(30)',k:''}] },
+  { id:'bachillerato', label:'bachillerato', cat:'academic', x:560, y:545,
+    cols:[{n:'id_cct',t:'VARCHAR(10)',k:'PK'},{n:'nombre',t:'TEXT',k:''},{n:'id_municipio',t:'VARCHAR(5)',k:'FK'}] },
+
+  // ── CARRERA / ESPECIALIDAD / MAESTRÍA ───────────────────
+  { id:'carrera', label:'carrera', cat:'academic', x:800, y:80,
+    cols:[{n:'id_carrera',t:'VARCHAR(10)',k:'PK'},{n:'descripcion',t:'VARCHAR(100)',k:''},{n:'id_campus',t:'VARCHAR(10)',k:'FK'},{n:'id_area',t:'VARCHAR(20)',k:'FK'},{n:'curp_coordinador',t:'VARCHAR(18)',k:'FK'}] },
+  { id:'especialidad', label:'especialidad', cat:'academic', x:800, y:280,
+    cols:[{n:'id_especialidad',t:'VARCHAR(10)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'}] },
+  { id:'maestria', label:'maestria', cat:'academic', x:800, y:390,
+    cols:[{n:'id_maestria',t:'VARCHAR(20)',k:'PK'},{n:'descripcion',t:'VARCHAR(100)',k:''},{n:'id_campus',t:'VARCHAR(10)',k:'FK'}] },
+  { id:'reticula', label:'reticula', cat:'academic', x:800, y:490,
+    cols:[{n:'id_reticula',t:'VARCHAR(20)',k:'PK'},{n:'descripcion',t:'VARCHAR(100)',k:''},{n:'id_carrera',t:'VARCHAR(15)',k:'FK'}] },
+  { id:'materia', label:'materia', cat:'academic', x:1050, y:80,
+    cols:[{n:'id_materia',t:'VARCHAR(15)',k:'PK'},{n:'nombre',t:'VARCHAR(100)',k:''},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'},{n:'id_maestria',t:'VARCHAR(20)',k:'FK'},{n:'id_plan',t:'VARCHAR(10)',k:'FK'},{n:'id_trayecto',t:'VARCHAR(10)',k:'FK'},{n:'id_semestre',t:'INT',k:'FK'}] },
+  { id:'reticula_materia', label:'reticula_materia', cat:'academic', x:1050, y:340,
+    cols:[{n:'id_reticula',t:'VARCHAR(15)',k:'FK'},{n:'id_materia',t:'VARCHAR(15)',k:'FK'},{n:'semestre',t:'INT',k:''}] },
+  { id:'grupo', label:'grupo', cat:'academic', x:1050, y:460,
+    cols:[{n:'id_grupo',t:'VARCHAR(20)',k:'PK'},{n:'nombre',t:'VARCHAR(100)',k:''},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'},{n:'id_maestria',t:'VARCHAR(20)',k:'FK'},{n:'id_semestre',t:'INT',k:'FK'}] },
+
+  // ── CICLO / PERÍODO ──────────────────────────────────────
+  { id:'ciclo_escolar', label:'ciclo_escolar', cat:'academic2', x:1300, y:60,
+    cols:[{n:'id_ciclo',t:'VARCHAR(10)',k:'PK'},{n:'nombre',t:'VARCHAR(100)',k:''},{n:'fecha_inicio',t:'DATE',k:''},{n:'fecha_termino',t:'DATE',k:''}] },
+  { id:'periodo', label:'periodo', cat:'academic2', x:1300, y:210,
+    cols:[{n:'id_periodo',t:'INT',k:'PK'},{n:'tipo',t:"ENUM('A','B')",k:''},{n:'id_ciclo',t:'VARCHAR(10)',k:'FK'}] },
+  { id:'dia', label:'dia', cat:'academic2', x:1300, y:335,
+    cols:[{n:'id_dia',t:'INT',k:'PK'},{n:'descripcion',t:'VARCHAR(20)',k:''}] },
+  { id:'bloque', label:'bloque', cat:'academic2', x:1300, y:430,
+    cols:[{n:'id_bloque',t:'INT',k:'PK'},{n:'hora_inicio',t:'TIME',k:''},{n:'hora_fin',t:'TIME',k:''},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'}] },
+
+  // ── PERSONA / ROLES ──────────────────────────────────────
+  { id:'persona', label:'persona', cat:'persona', x:60, y:580,
+    cols:[{n:'curp',t:'VARCHAR(18)',k:'PK'},{n:'nombre',t:'VARCHAR(60)',k:''},{n:'correo',t:'VARCHAR(100)',k:'UK'},{n:'tel_celular',t:'VARCHAR(15)',k:''},{n:'activo',t:'TINYINT(1)',k:''}] },
+  { id:'persona_salud', label:'persona_salud', cat:'persona', x:280, y:600,
+    cols:[{n:'curp',t:'VARCHAR(18)',k:'PK/FK'},{n:'tipo_sanguineo',t:'VARCHAR(5)',k:''},{n:'alergias',t:'VARCHAR(150)',k:''},{n:'discapacidad',t:'TINYINT(1)',k:''}] },
+  { id:'persona_direccion', label:'persona_direccion', cat:'persona', x:280, y:730,
+    cols:[{n:'id_direccion',t:'INT',k:'PK'},{n:'curp',t:'VARCHAR(18)',k:'FK'},{n:'tipo',t:'VARCHAR(20)',k:''},{n:'id_municipio',t:'VARCHAR(5)',k:'FK'}] },
+  { id:'rol', label:'rol', cat:'persona', x:60, y:760,
+    cols:[{n:'id_rol',t:'VARCHAR(30)',k:'PK'},{n:'descripcion',t:'VARCHAR(100)',k:''}] },
+  { id:'persona_rol', label:'persona_rol', cat:'persona', x:60, y:880,
+    cols:[{n:'id',t:'INT',k:'PK'},{n:'curp',t:'VARCHAR(18)',k:'FK'},{n:'id_rol',t:'VARCHAR(30)',k:'FK'},{n:'id_campus',t:'VARCHAR(10)',k:'FK'},{n:'activo',t:'TINYINT(1)',k:''}] },
+  { id:'usuario', label:'usuario', cat:'persona', x:280, y:880,
+    cols:[{n:'id_usuario',t:'INT',k:'PK'},{n:'curp',t:'VARCHAR(18)',k:'FK/UK'},{n:'contrasena',t:'VARCHAR(255)',k:''},{n:'activo',t:'TINYINT(1)',k:''}] },
+
+  // ── ALUMNO / PROFESOR ────────────────────────────────────
+  { id:'alumno', label:'alumno', cat:'persona', x:560, y:680,
+    cols:[{n:'curp',t:'VARCHAR(18)',k:'PK/FK'},{n:'matricula',t:'VARCHAR(20)',k:''},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'},{n:'id_grupo',t:'VARCHAR(20)',k:'FK'},{n:'id_beca',t:'INT',k:'FK'}] },
+  { id:'alumno_posgrado', label:'alumno_posgrado', cat:'persona', x:560, y:840,
+    cols:[{n:'curp',t:'VARCHAR(18)',k:'PK/FK'},{n:'id_maestria',t:'VARCHAR(20)',k:'FK'},{n:'estatus',t:'VARCHAR(20)',k:''}] },
+  { id:'profesor', label:'profesor', cat:'persona', x:800, y:680,
+    cols:[{n:'curp',t:'VARCHAR(18)',k:'PK/FK'},{n:'id_campus',t:'VARCHAR(10)',k:'FK'},{n:'id_nivel_estudio',t:'VARCHAR(4)',k:'FK'},{n:'activo',t:'TINYINT(1)',k:''}] },
+  { id:'coordinador', label:'coordinador', cat:'persona', x:800, y:830,
+    cols:[{n:'curp',t:'VARCHAR(18)',k:'PK/FK'},{n:'cargo',t:'VARCHAR(100)',k:''},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'}] },
+
+  // ── ACADÉMICO OPERATIVO ──────────────────────────────────
+  { id:'horario', label:'horario', cat:'academic2', x:1050, y:680,
+    cols:[{n:'id_horario',t:'INT',k:'PK'},{n:'curp_prof',t:'VARCHAR(18)',k:'FK'},{n:'id_grupo',t:'VARCHAR(20)',k:'FK'},{n:'id_materia',t:'VARCHAR(15)',k:'FK'},{n:'id_dia',t:'INT',k:'FK'},{n:'id_bloque',t:'INT',k:'FK'}] },
+  { id:'calificacion', label:'calificacion', cat:'academic2', x:1300, y:600,
+    cols:[{n:'id_calificacion',t:'INT',k:'PK'},{n:'curp_alumno',t:'VARCHAR(18)',k:'FK'},{n:'id_materia',t:'VARCHAR(15)',k:'FK'},{n:'id_grupo',t:'VARCHAR(20)',k:'FK'},{n:'calificacion_final',t:'DECIMAL(4,1)',k:''}] },
+  { id:'beca', label:'beca', cat:'persona', x:1300, y:780,
+    cols:[{n:'id_beca',t:'INT',k:'PK'},{n:'descripcion',t:'VARCHAR(60)',k:''},{n:'promedio_min',t:'DECIMAL(3,2)',k:''}] },
+  { id:'kardex', label:'kardex', cat:'academic2', x:1300, y:900,
+    cols:[{n:'id_kardex',t:'INT',k:'PK'},{n:'curp_alumno',t:'VARCHAR(18)',k:'FK'},{n:'id_carrera',t:'VARCHAR(10)',k:'FK'},{n:'id_materia',t:'VARCHAR(15)',k:'FK'},{n:'promedio',t:'DECIMAL(4,2)',k:''}] },
+
+  // ── PAGOS ────────────────────────────────────────────────
+  { id:'servicios_pago', label:'servicios_pago', cat:'finance', x:60, y:1060,
+    cols:[{n:'id_servicio',t:'INT',k:'PK'},{n:'nombre',t:'VARCHAR(200)',k:''},{n:'cuota',t:'DECIMAL(10,2)',k:''},{n:'es_maestria',t:'TINYINT(1)',k:''}] },
+  { id:'tipo_pago', label:'tipo_pago', cat:'finance', x:280, y:1060,
+    cols:[{n:'id_tipo_pago',t:'INT',k:'PK'},{n:'descripcion',t:'VARCHAR(30)',k:''}] },
+  { id:'informacion_caja', label:'informacion_caja', cat:'finance', x:560, y:1060,
+    cols:[{n:'id_caja',t:'INT',k:'PK'},{n:'id_campus',t:'VARCHAR(10)',k:'FK'},{n:'id_servicio',t:'INT',k:'FK'},{n:'id_tipo_pago',t:'INT',k:'FK'},{n:'curp_alumno',t:'VARCHAR(50)',k:'FK'}] },
+
+  // ── SERVICIOS EXT. ───────────────────────────────────────
+  { id:'tipo_servicio', label:'tipo_servicio', cat:'service', x:800, y:1060,
+    cols:[{n:'id_tipo_servicio',t:'INT',k:'PK'},{n:'nombre',t:'VARCHAR(100)',k:''},{n:'categoria',t:'VARCHAR(50)',k:''}] },
+  { id:'inscripcion_servicio', label:'inscripcion_servicio', cat:'service', x:1050, y:1060,
+    cols:[{n:'id',t:'INT',k:'PK'},{n:'curp',t:'VARCHAR(18)',k:''},{n:'id_tipo_servicio',t:'INT',k:'FK'},{n:'id_campus',t:'VARCHAR(10)',k:'FK'}] },
+  { id:'registro_natacion', label:'registro_natacion', cat:'service', x:1300, y:1060,
+    cols:[{n:'id',t:'INT',k:'PK'},{n:'curp',t:'VARCHAR(18)',k:''},{n:'tipo_inscrito',t:'ENUM',k:''},{n:'id_campus',t:'VARCHAR(10)',k:'FK'}] },
+];
+
+const RELATIONS = [
+  // geo
+  ['estado','pais'],['municipio','estado'],
+  // campus
+  ['campus','municipio'],['edificio','campus'],['aula','edificio'],
+  // academic
+  ['carrera','campus'],['carrera','area'],
+  ['especialidad','carrera'],['maestria','campus'],
+  ['materia','carrera'],['materia','maestria'],['materia','plan_estudios'],
+  ['materia','trayecto_formativo'],['materia','semestre'],
+  ['reticula','carrera'],['reticula_materia','reticula'],['reticula_materia','materia'],
+  ['grupo','carrera'],['grupo','maestria'],['grupo','semestre'],
+  ['bloque','carrera'],
+  // ciclo
+  ['periodo','ciclo_escolar'],
+  // bachillerato
+  ['bachillerato','municipio'],
+  // persona
+  ['persona_salud','persona'],['persona_direccion','persona'],['persona_direccion','municipio'],
+  ['persona_rol','persona'],['persona_rol','rol'],['persona_rol','campus'],
+  ['usuario','persona'],
+  // alumno/prof
+  ['alumno','persona'],['alumno','carrera'],['alumno','grupo'],['alumno','beca'],
+  ['alumno_posgrado','persona'],['alumno_posgrado','maestria'],
+  ['profesor','persona'],['profesor','campus'],['profesor','nivel_estudio'],
+  ['coordinador','persona'],['coordinador','carrera'],
+  ['carrera','coordinador'],
+  // operativo
+  ['horario','profesor'],['horario','grupo'],['horario','materia'],['horario','dia'],['horario','bloque'],
+  ['calificacion','persona'],['calificacion','materia'],['calificacion','grupo'],
+  ['kardex','persona'],['kardex','carrera'],['kardex','materia'],
+  // pagos
+  ['informacion_caja','campus'],['informacion_caja','servicios_pago'],['informacion_caja','tipo_pago'],
+  // servicios
+  ['inscripcion_servicio','tipo_servicio'],['inscripcion_servicio','campus'],
+  ['registro_natacion','campus'],
+];
+
+// ══════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════
+const COL_H = 16, HEADER_H = 28, PAD = 10, TW = 190;
+const CAT_COLORS = {
+  geo:'#0ea5e9', campus:'#6366f1', academic:'#10b981',
+  academic2:'#8b5cf6', persona:'#f59e0b', finance:'#f43f5e', service:'#ec4899'
+};
+
+function tableHeight(t) { return HEADER_H + PAD + t.cols.length * COL_H + PAD; }
+function tableCenter(t) { return { x: t.x + TW/2, y: t.y + tableHeight(t)/2 }; }
+
+const svgEl = document.getElementById('svg');
+const linesLayer = document.getElementById('lines-layer');
+const tablesLayer = document.getElementById('tables-layer');
+
+// Build index
+const tableMap = {};
+TABLES.forEach(t => tableMap[t.id] = t);
+
+// ── Draw relations ──────────────────────────────────────
+function edgePoint(t, target) {
+  const tc = tableCenter(t);
+  const ta = tableCenter(target);
+  const th = tableHeight(t);
+  // pick left or right edge
+  if (ta.x > tc.x) return { x: t.x + TW, y: tc.y };
+  if (ta.x < tc.x) return { x: t.x, y: tc.y };
+  if (ta.y > tc.y) return { x: tc.x, y: t.y + th };
+  return { x: tc.x, y: t.y };
+}
+
+RELATIONS.forEach(([from, to]) => {
+  const t1 = tableMap[from], t2 = tableMap[to];
+  if (!t1 || !t2) return;
+  const p1 = edgePoint(t1, t2), p2 = edgePoint(t2, t1);
+  const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d', `M${p1.x},${p1.y} C${mx},${p1.y} ${mx},${p2.y} ${p2.x},${p2.y}`);
+  path.setAttribute('class','rel-line');
+  path.setAttribute('marker-end','url(#arrow)');
+  path.dataset.from = from; path.dataset.to = to;
+  linesLayer.appendChild(path);
+});
+
+// ── Draw tables ──────────────────────────────────────────
+const NS = 'http://www.w3.org/2000/svg';
+function mkEl(tag, attrs) {
+  const el = document.createElementNS(NS, tag);
+  Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k,v));
+  return el;
+}
+function mkText(txt, attrs) {
+  const el = mkEl('text', attrs);
+  el.textContent = txt;
+  return el;
+}
+
+TABLES.forEach(t => {
+  const h = tableHeight(t);
+  const color = CAT_COLORS[t.cat] || '#64748b';
+  const g = mkEl('g', { class:'table-group', 'data-id': t.id });
+  g.style.cursor = 'pointer';
+
+  // shadow rect
+  const shadow = mkEl('rect', { x:t.x+3, y:t.y+3, width:TW, height:h, rx:6, fill:'rgba(0,0,0,0.4)' });
+  g.appendChild(shadow);
+
+  // body
+  const body = mkEl('rect', { x:t.x, y:t.y, width:TW, height:h, rx:6,
+    fill:'#0d1117', stroke: color, 'stroke-width':'1', 'stroke-opacity':'0.6' });
+  body.classList.add('table-rect');
+  g.appendChild(body);
+
+  // header bg
+  const hdr = mkEl('rect', { x:t.x, y:t.y, width:TW, height:HEADER_H, rx:6,
+    fill: color, 'fill-opacity':'0.18' });
+  g.appendChild(hdr);
+
+  // header accent line
+  const line = mkEl('line', { x1:t.x, y1:t.y+HEADER_H, x2:t.x+TW, y2:t.y+HEADER_H,
+    stroke:color, 'stroke-opacity':'0.5', 'stroke-width':'0.8' });
+  g.appendChild(line);
+
+  // title
+  const title = mkText(t.label, { x: t.x+10, y: t.y+18,
+    'font-family':'Syne, sans-serif', 'font-size':'10', 'font-weight':'700',
+    fill: color });
+  g.appendChild(title);
+
+  // columns
+  t.cols.forEach((col, i) => {
+    const cy = t.y + HEADER_H + PAD + i * COL_H + COL_H/2 + 3;
+    // key badge
+    if (col.k) {
+      const badge = mkEl('rect', { x:t.x+TW-34, y:cy-8, width:28, height:11, rx:3,
+        fill: col.k.includes('PK') ? 'rgba(245,158,11,0.15)' :
+              col.k.includes('FK') ? 'rgba(124,58,237,0.15)' : 'rgba(16,185,129,0.15)' });
+      g.appendChild(badge);
+      const kt = mkText(col.k.split('/')[0], { x:t.x+TW-20, y:cy+1,
+        'font-family':'JetBrains Mono,monospace','font-size':'7','text-anchor':'middle',
+        fill: col.k.includes('PK') ? '#f59e0b' : col.k.includes('FK') ? '#a78bfa' : '#34d399' });
+      g.appendChild(kt);
+    }
+    // col name
+    const cn = mkText(col.n, { x:t.x+8, y:cy+1,
+      'font-family':'JetBrains Mono,monospace', 'font-size':'9',
+      fill: col.k.includes('PK') ? '#e2e8f0' : '#94a3b8' });
+    g.appendChild(cn);
+
+    // divider
+    if (i < t.cols.length-1) {
+      const div = mkEl('line', { x1:t.x+1, y1:cy+COL_H/2+2, x2:t.x+TW-1, y2:cy+COL_H/2+2,
+        stroke:'rgba(255,255,255,0.04)', 'stroke-width':'0.5' });
+      g.appendChild(div);
+    }
+  });
+
+  // hover & click
+  g.addEventListener('mouseenter', () => highlightTable(t.id, true));
+  g.addEventListener('mouseleave', () => highlightTable(t.id, false));
+  g.addEventListener('click', () => showTooltip(t));
+
+  tablesLayer.appendChild(g);
+});
+
+function highlightTable(id, on) {
+  document.querySelectorAll('.rel-line').forEach(l => {
+    if (on && (l.dataset.from === id || l.dataset.to === id)) {
+      l.classList.add('highlighted');
+      l.setAttribute('marker-end','url(#arrow-hl)');
+    } else if (!on) {
+      l.classList.remove('highlighted');
+      l.setAttribute('marker-end','url(#arrow)');
+    }
+  });
+}
+
+// ── Tooltip ──────────────────────────────────────────────
+const tooltip = document.getElementById('tooltip');
+function showTooltip(t) {
+  document.getElementById('tt-title').textContent = t.label;
+  const body = document.getElementById('tt-body');
+  body.innerHTML = t.cols.map(c =>
+    `<div class="tooltip-row">${c.n} <span style="color:#475569">${c.t}</span></div>`
+  ).join('');
+  tooltip.style.display = 'block';
+  tooltip.style.left = (t.x + TW + 10 + viewState.tx / viewState.scale) + 'px';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.table-group')) tooltip.style.display = 'none';
+});
+
+// ══════════════════════════════════════════════════════════
+//  PAN / ZOOM
+// ══════════════════════════════════════════════════════════
+const mainG = document.createElementNS(NS,'g');
+mainG.id = 'main-transform';
+while (linesLayer.firstChild) mainG.appendChild(linesLayer.firstChild);
+// reorganise
+svgEl.innerHTML = '';
+const defs = document.createElementNS(NS,'defs');
+defs.innerHTML = `
+  <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L6,3 z" fill="rgba(0,229,255,0.35)"/>
+  </marker>
+  <marker id="arrow-hl" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L6,3 z" fill="#00e5ff"/>
+  </marker>
+`;
+svgEl.appendChild(defs);
+const transformGroup = document.createElementNS(NS,'g');
+transformGroup.id = 'transform-group';
+svgEl.appendChild(transformGroup);
+
+// re-append
+const ll2 = document.createElementNS(NS,'g');
+const tl2 = document.createElementNS(NS,'g');
+transformGroup.appendChild(ll2);
+transformGroup.appendChild(tl2);
+
+// Re-render into new structure
+RELATIONS.forEach(([from,to]) => {
+  const t1=tableMap[from],t2=tableMap[to];
+  if(!t1||!t2)return;
+  const p1=edgePoint(t1,t2),p2=edgePoint(t2,t1);
+  const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+  const path=document.createElementNS(NS,'path');
+  path.setAttribute('d',`M${p1.x},${p1.y} C${mx},${p1.y} ${mx},${p2.y} ${p2.x},${p2.y}`);
+  path.setAttribute('class','rel-line');
+  path.setAttribute('marker-end','url(#arrow)');
+  path.dataset.from=from; path.dataset.to=to;
+  ll2.appendChild(path);
+});
+
+TABLES.forEach(t => {
+  const h=tableHeight(t);
+  const color=CAT_COLORS[t.cat]||'#64748b';
+  const g=mkEl('g',{'class':'table-group','data-id':t.id});
+
+  const shadow=mkEl('rect',{x:t.x+3,y:t.y+3,width:TW,height:h,rx:6,fill:'rgba(0,0,0,0.5)'});
+  g.appendChild(shadow);
+  const body=mkEl('rect',{x:t.x,y:t.y,width:TW,height:h,rx:6,fill:'#0d1117',stroke:color,'stroke-width':'1','stroke-opacity':'0.7'});
+  g.appendChild(body);
+  const hdr=mkEl('rect',{x:t.x,y:t.y,width:TW,height:HEADER_H,rx:6,fill:color,'fill-opacity':'0.2'});
+  g.appendChild(hdr);
+  const hline=mkEl('line',{x1:t.x,y1:t.y+HEADER_H,x2:t.x+TW,y2:t.y+HEADER_H,stroke:color,'stroke-opacity':'0.4','stroke-width':'0.8'});
+  g.appendChild(hline);
+  const title=mkText(t.label,{x:t.x+10,y:t.y+18,'font-family':'Syne,sans-serif','font-size':'10','font-weight':'700',fill:color});
+  g.appendChild(title);
+
+  t.cols.forEach((col,i)=>{
+    const cy=t.y+HEADER_H+PAD+i*COL_H+COL_H/2+3;
+    if(col.k){
+      const badge=mkEl('rect',{x:t.x+TW-36,y:cy-8,width:30,height:11,rx:3,
+        fill:col.k.includes('PK')?'rgba(245,158,11,0.15)':col.k.includes('FK')?'rgba(124,58,237,0.15)':'rgba(16,185,129,0.15)'});
+      g.appendChild(badge);
+      const kt=mkText(col.k.split('/')[0],{x:t.x+TW-21,y:cy+1,'font-family':'JetBrains Mono,monospace','font-size':'7','text-anchor':'middle',
+        fill:col.k.includes('PK')?'#fbbf24':col.k.includes('FK')?'#a78bfa':'#34d399'});
+      g.appendChild(kt);
+    }
+    const cn=mkText(col.n,{x:t.x+8,y:cy+1,'font-family':'JetBrains Mono,monospace','font-size':'9',
+      fill:col.k&&col.k.includes('PK')?'#e2e8f0':'#94a3b8'});
+    g.appendChild(cn);
+    if(i<t.cols.length-1){
+      const div=mkEl('line',{x1:t.x+1,y1:cy+COL_H/2+2,x2:t.x+TW-1,y2:cy+COL_H/2+2,stroke:'rgba(255,255,255,0.04)','stroke-width':'0.5'});
+      g.appendChild(div);
+    }
+  });
+
+  g.addEventListener('mouseenter',()=>{
+    body.setAttribute('stroke-opacity','1');
+    document.querySelectorAll('.rel-line').forEach(l=>{
+      if(l.dataset.from===t.id||l.dataset.to===t.id){
+        l.classList.add('highlighted');
+        l.setAttribute('marker-end','url(#arrow-hl)');
+      }
+    });
+  });
+  g.addEventListener('mouseleave',()=>{
+    body.setAttribute('stroke-opacity','0.7');
+    document.querySelectorAll('.rel-line').forEach(l=>{
+      l.classList.remove('highlighted');
+      l.setAttribute('marker-end','url(#arrow)');
+    });
+  });
+  tl2.appendChild(g);
+});
+
+// ── Pan / Zoom state ─────────────────────────────────────
+const viewState = { tx:0, ty:0, scale:0.55, dragging:false, lastX:0, lastY:0 };
+const canvas = document.getElementById('canvas');
+
+function applyTransform() {
+  transformGroup.setAttribute('transform',
+    `translate(${viewState.tx},${viewState.ty}) scale(${viewState.scale})`);
+  updateMinimap();
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (e.target.closest('.table-group')) return;
+  viewState.dragging = true;
+  viewState.lastX = e.clientX;
+  viewState.lastY = e.clientY;
+});
+window.addEventListener('mousemove', e => {
+  if (!viewState.dragging) return;
+  viewState.tx += e.clientX - viewState.lastX;
+  viewState.ty += e.clientY - viewState.lastY;
+  viewState.lastX = e.clientX;
+  viewState.lastY = e.clientY;
+  applyTransform();
+});
+window.addEventListener('mouseup', () => { viewState.dragging = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  viewState.tx = cx - (cx - viewState.tx) * delta;
+  viewState.ty = cy - (cy - viewState.ty) * delta;
+  viewState.scale = Math.max(0.15, Math.min(2, viewState.scale * delta));
+  applyTransform();
+}, { passive: false });
+
+// ── Fit to screen ────────────────────────────────────────
+function fitAll() {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const xs = TABLES.map(t=>t.x), ys = TABLES.map(t=>t.y);
+  const maxXs = TABLES.map(t=>t.x+TW), maxYs = TABLES.map(t=>t.y+tableHeight(t));
+  const minX=Math.min(...xs), minY=Math.min(...ys);
+  const maxX=Math.max(...maxXs), maxY=Math.max(...maxYs);
+  const bw=maxX-minX, bh=maxY-minY;
+  const margin = 40;
+  viewState.scale = Math.min((W-margin*2)/bw, (H-margin*2)/bh, 1);
+  viewState.tx = margin - minX*viewState.scale + (W - margin*2 - bw*viewState.scale)/2;
+  viewState.ty = margin - minY*viewState.scale + (H - margin*2 - bh*viewState.scale)/2;
+  applyTransform();
+}
+
+document.getElementById('btn-fit').addEventListener('click', fitAll);
+document.getElementById('btn-zin').addEventListener('click', () => {
+  viewState.scale = Math.min(2, viewState.scale * 1.2); applyTransform();
+});
+document.getElementById('btn-zout').addEventListener('click', () => {
+  viewState.scale = Math.max(0.15, viewState.scale / 1.2); applyTransform();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  viewState.tx=0; viewState.ty=0; viewState.scale=0.55; applyTransform();
+});
+
+// ── Minimap ──────────────────────────────────────────────
+const minimapSvg = document.getElementById('minimap-svg');
+const vp = document.getElementById('minimap-viewport');
+TABLES.forEach(t => {
+  const mr = document.createElementNS(NS,'rect');
+  const color = CAT_COLORS[t.cat]||'#64748b';
+  const xs=TABLES.map(x=>x.x),ys=TABLES.map(x=>x.y);
+  const maxXs=TABLES.map(x=>x.x+TW),maxYs=TABLES.map(x=>x.y+tableHeight(x));
+  const minX=Math.min(...xs),minY=Math.min(...ys);
+  const totW=Math.max(...maxXs)-minX, totH=Math.max(...maxYs)-minY;
+  const mw=160, mh=100;
+  const sx=mw/totW, sy=mh/totH;
+  mr.setAttribute('x',(t.x-minX)*sx);
+  mr.setAttribute('y',(t.y-minY)*sy);
+  mr.setAttribute('width',TW*sx);
+  mr.setAttribute('height',tableHeight(t)*sy);
+  mr.setAttribute('fill',color);
+  mr.setAttribute('fill-opacity','0.5');
+  mr.setAttribute('rx','1');
+  minimapSvg.insertBefore(mr, vp);
+});
+
+function updateMinimap() {
+  const W=canvas.clientWidth, H=canvas.clientHeight;
+  const xs=TABLES.map(x=>x.x),ys=TABLES.map(x=>x.y);
+  const maxXs=TABLES.map(x=>x.x+TW),maxYs=TABLES.map(x=>x.y+tableHeight(x));
+  const minX=Math.min(...xs),minY=Math.min(...ys);
+  const totW=Math.max(...maxXs)-minX, totH=Math.max(...maxYs)-minY;
+  const mw=160, mh=100;
+  const sx=mw/totW, sy=mh/totH;
+  const vx = (-viewState.tx/viewState.scale - minX)*sx;
+  const vy = (-viewState.ty/viewState.scale - minY)*sy;
+  const vw = (W/viewState.scale)*sx;
+  const vh = (H/viewState.scale)*sy;
+  vp.setAttribute('x', Math.max(0,vx));
+  vp.setAttribute('y', Math.max(0,vy));
+  vp.setAttribute('width', Math.min(mw, vw));
+  vp.setAttribute('height', Math.min(mh, vh));
+}
+
+// ── Search ───────────────────────────────────────────────
+document.getElementById('search').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('.table-group').forEach(g => {
+    const id = g.dataset.id;
+    if (!q || id.includes(q)) {
+      g.style.opacity = '1';
+    } else {
+      g.style.opacity = '0.15';
+    }
+  });
+});
+
+// ── Init ─────────────────────────────────────────────────
+applyTransform();
+setTimeout(fitAll, 100);
+</script>
+</body>
+</html>
